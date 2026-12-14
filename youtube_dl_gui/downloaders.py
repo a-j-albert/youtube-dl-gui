@@ -340,7 +340,8 @@ class YoutubeDLDownloader(object):
             # cmd = ['C:\\Users\\aalbe\\miniconda3\\envs\\py39\\python.exe', self.youtubedl_path] + options + [url]
             # cmd = ['C:\\Users\\aalbe\\miniconda3\\envs\\py3104\\python.exe', self.youtubedl_path] + options + [url]
             # cmd = ['C:\\Users\\aalbe\\miniconda3\\envs\\py3119\\python.exe', self.youtubedl_path] + options + [url]
-            cmd = ['C:\\Users\\aalbe\\miniconda3\\envs\\py3130\\python.exe', self.youtubedl_path] + options + [url]
+            cmd = ['C:\\Users\\aalbe\\miniconda3\\envs\\py3140\\python.exe', self.youtubedl_path] + options + [url]
+            # import pdb; pdb.set_trace()
 
         return cmd
 
