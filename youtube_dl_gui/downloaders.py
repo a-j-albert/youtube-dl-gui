@@ -161,6 +161,7 @@ class YoutubeDLDownloader(object):
         self._return_code = self.OK
 
         cmd = self._get_cmd(url, options, use_python_source)
+        # import pdb; pdb.set_trace()
         self._create_process(cmd)
 
         if self._proc is not None:
@@ -322,7 +323,7 @@ class YoutubeDLDownloader(object):
         return self._proc.poll() is None
 
     def _get_cmd(self, url, options, use_python_source):
-        """Build the subprocess command.
+        """Build the subprocess command, minus the executable path.
 
         Args:
             url (string): URL string to download.
@@ -340,10 +341,41 @@ class YoutubeDLDownloader(object):
             # cmd = ['C:\\Users\\aalbe\\miniconda3\\envs\\py39\\python.exe', self.youtubedl_path] + options + [url]
             # cmd = ['C:\\Users\\aalbe\\miniconda3\\envs\\py3104\\python.exe', self.youtubedl_path] + options + [url]
             # cmd = ['C:\\Users\\aalbe\\miniconda3\\envs\\py3119\\python.exe', self.youtubedl_path] + options + [url]
-            cmd = ['C:\\Users\\aalbe\\miniconda3\\envs\\py3140\\python.exe', self.youtubedl_path] + options + [url]
+            # cmd = ['C:\\Users\\aalbe\\miniconda3\\envs\\py3140\\python.exe', self.youtubedl_path] + options + [url]
+            cmd = [self.youtubedl_path] + options + [url]
             # import pdb; pdb.set_trace()
 
         return cmd
+
+    def setup_conda_env(env_root):
+        """Setup the Conda environment for the subprocess.
+        This method is used to setup the Conda environment for the subprocess
+        in order to avoid any issues with missing DLLs or other dependencies.
+
+        env_root (string): Absolute path to the Conda environment root directory, e.g. 'C:\\Users\\aalbe\\miniconda3\\envs\\py3140'.
+        """
+        env = os.environ.copy()
+
+        # 1. Remove any Python 2.7 or base Conda path pollution
+        env.pop("PYTHONPATH", None)
+        env.pop("PYTHONHOME", None)
+
+        # 2. Prepend the Conda environment's DLL directories (just like `conda activate` and VS do)
+        conda_paths = [
+            env_root,
+            os.path.join(env_root, "Library", "mingw-w64", "bin"),
+            os.path.join(env_root, "Library", "usr", "bin"),
+            os.path.join(env_root, "Library", "bin"),
+            os.path.join(env_root, "Scripts"),
+            os.path.join(env_root, "bin"),
+        ]
+        env["PATH"] = ";".join(conda_paths) + ";" + env.get("PATH", "")
+        env = {
+            k.encode("utf-8") if isinstance(k, unicode) else k:
+            v.encode("utf-8") if isinstance(v, unicode) else v
+            for k, v in env.items()
+        }
+        return env
 
     def _create_process(self, cmd):
         """Create new subprocess.
@@ -371,40 +403,18 @@ class YoutubeDLDownloader(object):
         if sys.version_info < (3, 0):
             cmd = convert_item(cmd, to_unicode=False)
 
-        new_env = os.environ.copy()
-        #new_env["PATH"] = os.pathsep.join(
-        #    ["C:\\Users\\aalbe\\miniconda3\\envs\\py3104;C:\\Users\\aalbe\\miniconda3\\envs\\py3104\\Library\\mingw-w64\\bin;"
-        #     "C:\\Users\\aalbe\\miniconda3\\envs\\py3104\\Library\\usr\\bin;C:\\Users\\aalbe\\miniconda3\\envs\\py3104\\Library\\bin;"
-        #     "C:\\Users\\aalbe\\miniconda3\\envs\\py3104\\Scripts;C:\\Users\\aalbe\\miniconda3\\envs\\py3104\\bin;"
-        #     "C:\\Users\\aalbe\\miniconda3\\condabin",
-        #     new_env["PATH"]])
-        #print(new_env["PATH"])
-        # new_env['CONDA_DEFAULT_ENV']='py3104'
-        #new_env['CONDA_EXE']='C:\\Users\\aalbe\\miniconda3\\Scripts\\conda.exe'
-        #new_env['CONDA_PREFIX']='C:\\Users\\aalbe\\miniconda3\\envs\\py3104'
-        #new_env['CONDA_PROMPT_MODIFIER']='(py3104)'
-        #new_env['CONDA_PYTHON_EXE']='C:\\Users\\aalbe\\miniconda3\\python.exe'
-        #new_env['CONDA_SHLVL']='1'
-        new_env['pythonpath'.encode('ascii','ignore')]=''.encode('ascii','ignore')
-        # import pdb; pdb.set_trace()
-        # self._log(new_env)
+        py314_root = 'C:\\Users\\aalbe\\miniconda3\\envs\\py3140'
+        env = self.setup_conda_env(py314_root)
+        # print(env)
 
         try:
-            # self._proc = subprocess.Popen(
-            #     [sys.executable, r'C:\github\projects\subprocesses\child.py'],
-            #     stdout=subprocess.PIPE,
-            #     stderr=subprocess.PIPE,
-            #     creationflags=subprocess.CREATE_NEW_PROCESS_GROUP
-            # )
-            # time.sleep(2)
-            # print(self._proc.stderr.read())
-            # print(self._proc.stdout.read())
+            cmd.insert(0, os.path.join(py314_root, "python.exe"))
             self._proc = subprocess.Popen(cmd,
                                           stdout=subprocess.PIPE,
                                           stderr=subprocess.PIPE,
                                           preexec_fn=preexec,
                                           startupinfo=info,
-                                          env=new_env,
+                                          env=env,
                                           # cwd='C:\\Downloads\\youtube-dl\\',
                                           cwd='C:\\github\\youtube-dl\\',
                                           creationflags=subprocess.CREATE_NEW_PROCESS_GROUP
