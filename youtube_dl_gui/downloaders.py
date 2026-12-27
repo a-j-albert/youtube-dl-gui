@@ -347,7 +347,7 @@ class YoutubeDLDownloader(object):
 
         return cmd
 
-    def setup_conda_env(env_root):
+    def setup_conda_env(self, env_root):
         """Setup the Conda environment for the subprocess.
         This method is used to setup the Conda environment for the subprocess
         in order to avoid any issues with missing DLLs or other dependencies.
@@ -588,6 +588,9 @@ def extract_data(stdout):
         data_dictionary['status'] = 'Post Processing'
     elif stdout[0] == '[EmbedSubtitle]':
         data_dictionary['status'] = 'Post Processing'
+    elif stdout[0] == '[Sleeping]':
+        status = 'Sleeping ' + ' '.join(stdout[1:])
+        data_dictionary['status'] = status
     else:
         # import pdb; pdb.set_trace()
         # print('Unrecognized stdout: ' + stdout_with_spaces)
